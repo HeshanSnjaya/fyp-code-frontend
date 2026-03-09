@@ -13,7 +13,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import {
   Loader2, CheckCircle2, Code2, Target, Award, 
-  MessageSquare, ArrowRight, SkipForward, AlertCircle
+  MessageSquare, ArrowRight, SkipForward, AlertCircle, Terminal
 } from 'lucide-react';
 
 interface Question {
@@ -21,7 +21,9 @@ interface Question {
   pattern: string;
   question_text: string;
   difficulty: string;
+  question_type: string;  // "text" or "code"
   max_marks: number;
+  test_cases?: any[];  // For code questions
 }
 
 interface Test {
@@ -478,6 +480,12 @@ export default function TestPage() {
                     <Badge className={`${getDifficultyColor(currentQuestion.difficulty)} text-white`}>
                       {currentQuestion.difficulty.toUpperCase()}
                     </Badge>
+                    {currentQuestion.question_type === 'code' && (
+                      <Badge className="bg-purple-600 text-white">
+                        <Terminal className="w-3 h-3 mr-1" />
+                        CODE
+                      </Badge>
+                    )}
                     <span className="text-sm text-gray-600 ml-auto">
                       {currentQuestion.max_marks} marks
                     </span>
@@ -496,14 +504,61 @@ export default function TestPage() {
               )}
               
               <div className="space-y-4">
-                <Textarea
-                  placeholder="Type your answer here... Be specific and include relevant technical details."
-                  value={answer}
-                  onChange={(e) => setAnswer(e.target.value)}
-                  rows={8}
-                  className="text-base resize-none"
-                  disabled={submitting}
-                />
+                {currentQuestion.question_type === 'code' ? (
+                  // Code Editor
+                  <>
+                    <div className="bg-gray-50 border-2 border-gray-300 rounded-lg p-3">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Terminal className="w-4 h-4 text-gray-600" />
+                        <span className="text-sm font-medium text-gray-700">Write your Python code below:</span>
+                      </div>
+                      <Textarea
+                        placeholder="def your_function_name(params):
+    # Write your code here
+    pass"
+                        value={answer}
+                        onChange={(e) => setAnswer(e.target.value)}
+                        rows={12}
+                        className="text-sm font-mono resize-none bg-white"
+                        disabled={submitting}
+                      />
+                    </div>
+                    
+                    {currentQuestion.test_cases && currentQuestion.test_cases.length > 0 && (
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                        <h4 className="text-sm font-semibold text-blue-900 mb-2">Test Cases:</h4>
+                        <div className="space-y-2 text-sm">
+                          {currentQuestion.test_cases.slice(0, 3).map((tc: any, idx: number) => (
+                            <div key={idx} className="flex items-center gap-2 text-blue-800">
+                              <span className="font-mono bg-white px-2 py-1 rounded border border-blue-300">
+                                Input: {JSON.stringify(tc.input)}
+                              </span>
+                              <ArrowRight className="w-3 h-3" />
+                              <span className="font-mono bg-white px-2 py-1 rounded border border-blue-300">
+                                Output: {JSON.stringify(tc.expected_output)}
+                              </span>
+                            </div>
+                          ))}
+                          {currentQuestion.test_cases.length > 3 && (
+                            <p className="text-xs text-blue-700 italic">
+                              + {currentQuestion.test_cases.length - 3} more test cases will be used for evaluation
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  // Regular Text Answer
+                  <Textarea
+                    placeholder="Type your answer here... Be specific and include relevant technical details."
+                    value={answer}
+                    onChange={(e) => setAnswer(e.target.value)}
+                    rows={8}
+                    className="text-base resize-none"
+                    disabled={submitting}
+                  />
+                )}
                 
                 <Separator />
                 
